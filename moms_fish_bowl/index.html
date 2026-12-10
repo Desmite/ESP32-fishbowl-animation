@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>Pepper's Ghost Fish Bowl</title>
+<style>
+  :root {
+    --brightness: 0.75;
+    --cyan: #5ef2ff;
+    --text: #e9fcff;
+    --muted: #82a7ad;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    min-height: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    overflow-x: hidden;
+    background:
+      radial-gradient(circle at 50% 34%, rgba(22, 68, 80, 0.42), transparent 34%),
+      radial-gradient(circle at 50% 50%, #071318 0%, #020607 58%, #000 100%);
+    color: var(--text);
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+
+  .stage {
+    width: min(92vw, 620px);
+    padding: 28px 20px 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .title {
+    text-align: center;
+  }
+
+  .title h1 {
+    margin: 0;
+    font-size: clamp(1.05rem, 2.8vw, 1.45rem);
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .title h1 span {
+    color: var(--cyan);
+  }
+
+  .title p {
+    margin: 7px 0 0;
+    color: var(--muted);
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+  }
+
+  .screen-shell {
+    position: relative;
+    width: min(74vmin, 480px);
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+  }
+
+  .screen-shell::before {
+    content: "";
+    position: absolute;
+    inset: 12%;
+    border-radius: 50%;
+    background: rgba(44, 210, 230, 0.13);
+    filter: blur(48px);
+    pointer-events: none;
+  }
+
+  .screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: #000;
+    filter: brightness(var(--brightness));
+    box-shadow:
+      0 0 0 1px rgba(143, 240, 255, 0.13),
+      0 18px 60px rgba(0, 0, 0, 0.85);
+  }
+
+  .controls {
+    width: min(90vw, 480px);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px 18px;
+    padding: 13px 16px;
+    border: 1px solid rgba(130, 218, 230, 0.14);
+    border-radius: 14px;
+    background: rgba(6, 16, 20, 0.74);
+    backdrop-filter: blur(10px);
+  }
+
+  button {
+    appearance: none;
+    border: 1px solid rgba(94, 242, 255, 0.32);
+    border-radius: 9px;
+    padding: 8px 15px;
+    background: rgba(94, 242, 255, 0.08);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+
+  button:hover,
+  button:focus-visible {
+    background: rgba(94, 242, 255, 0.17);
+    border-color: rgba(94, 242, 255, 0.6);
+    outline: none;
+  }
+
+  button[aria-pressed="true"] {
+    background: rgba(94, 242, 255, 0.2);
+    border-color: rgba(94, 242, 255, 0.72);
+  }
+
+  .slider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+  }
+
+  input[type="range"] {
+    width: 112px;
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+
+  output {
+    width: 3.2ch;
+    color: var(--text);
+    text-align: right;
+  }
+
+  .readout {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 18px;
+    color: var(--muted);
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 420px) {
+    .stage {
+      padding-top: 20px;
+    }
+
+    .controls {
+      gap: 10px 12px;
+    }
+
+    input[type="range"] {
+      width: 86px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .screen-shell::before {
+      filter: blur(28px);
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="stage">
+    <header class="title">
+      <h1>Pepper's Ghost <span>Fish Bowl</span></h1>
+      <p>Single-fish canvas study of the ESP32 ST7789 animation</p>
+    </header>
+
+    <div class="screen-shell">
+      <canvas id="aquarium" class="screen" width="480" height="480" role="img" aria-label="Animated holographic fish bowl with one detailed orange fish, rising bubbles, and swaying green seaweed on a black background"></canvas>
+    </div>
+
+    <div class="controls">
+      <button id="pause" type="button" aria-pressed="false">Pause</button>
+      <button id="wireframe" type="button" aria-pressed="false">Neon wireframe</button>
+      <label class="slider" for="brightness">
+        Backlight
+        <input id="brightness" type="range" min="35" max="100" value="75" step="1">
+        <output id="brightnessValue" for="brightness">75%</output>
+      </label>
+      <button id="reset" type="button">Reset</button>
+    </div>
+
+    <p class="readout">
+      <span>240 × 240</span>
+      <span>1 fish</span>
+      <span>Display-synced</span>
+      <span>10 px safe margin</span>
+    </p>
+  </main>
+
+<script>
+  const W = 240;
+  const H = 240;
+  const SCALE = 2;
+  const MARGIN = 10;
+  const TAU = Math.PI * 2;
+  const BUBBLE_COUNT = 10;
+  const PLANT_COUNT = 11;
+
+  const FISH_MIN_X = MARGIN + 42;
+  const FISH_MAX_X = W - MARGIN - 42;
+  const FISH_MIN_Y = MARGIN + 42;
+  const FISH_MAX_Y = H - MARGIN - 42;
+
+  const COLORS = {
+    black: "#000000",
+    white: "#ffffff",
+    cyan: "#00ffff"
+  };
+
+  const FISH_THEME = {
+    color: "#ff9f2e",
+    glow: "rgba(255, 148, 32, 0.42)",
+    neon: "rgba(125, 250, 255, 0.95)",
+    neonInner: "rgba(105, 242, 255, 0.42)",
+    neonGlow: "rgba(60, 238, 255, 0.95)"
+  };
+
+  const view = document.getElementById("aquarium");
+  view.width = W * SCALE;
+  view.height = H * SCALE;
+
+  const display = view.getContext("2d");
+  const buffer = document.createElement("canvas");
+  buffer.width = W * SCALE;
+  buffer.height = H * SCALE;
+
+  const ctx = buffer.getContext("2d");
+  ctx.scale(SCALE, SCALE);
+
+  let fish = null;
+  let bubbles = [];
+  let plants = [];
+  let simTime = 0;
+  let lastTick = performance.now();
+  let paused = false;
+  let wireframeFish = false;
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  const randomInt = (min, max) => Math.floor(Math.random() * (max - min)) + min;
+  const randomFloat = (min, max) => Math.random() * (max - min) + min;
+
+  function makeFish() {
+    const pointRight = Math.random() < 0.5;
+    const f = {
+      x: randomFloat(FISH_MIN_X + 18, FISH_MAX_X - 18),
+      y: randomFloat(FISH_MIN_Y + 16, FISH_MAX_Y - 16),
+      vx: 0,
+      vy: 0,
+      moveDir: pointRight ? 1 : -1,
+      facing: pointRight ? 1 : -1,
+      pitch: 0,
+      size: 12.5,
+      speed: randomFloat(15, 19),
+      phase: randomFloat(0, TAU),
+      tailPhase: randomFloat(0, TAU),
+      bobPhase: randomFloat(0, TAU),
+      curvePhase: randomFloat(0, TAU),
+      curvePhase2: randomFloat(0, TAU),
+      curveRate: randomFloat(0.32, 0.46)
+    };
+
+    f.vx = f.moveDir * f.speed;
+
+    return f;
+  }
+
+  function resetBubble(bubble, spread) {
+    bubble.radius = randomFloat(1.2, 4.2);
+    bubble.x = randomFloat(MARGIN + 6 + bubble.radius, W - MARGIN - 6 - bubble.radius);
+    bubble.y = spread
+      ? randomFloat(MARGIN + 8, H - MARGIN - 8)
+      : H - MARGIN - 2 - bubble.radius;
+    bubble.speed = randomFloat(11, 38);
+    bubble.phase = randomFloat(0, TAU);
+    bubble.wobble = randomFloat(0.8, 2.6);
+    bubble.wobbleSpeed = randomFloat(0.5, 1.4);
+    bubble.cyan = Math.random() < 0.55;
+  }
+
+  function makeBubbles() {
+    const list = [];
+
+    for (let i = 0; i < BUBBLE_COUNT; i++) {
+      const bubble = {};
+      resetBubble(bubble, true);
+      list.push(bubble);
+    }
+
+    return list;
+  }
+
+  function makePlants() {
+    const clusters = [];
+
+    for (let i = 0; i < PLANT_COUNT; i++) {
+      const depth = Math.random();
+      const cluster = {
+        x: randomFloat(MARGIN + 24, W - MARGIN - 24),
+        depth,
+        blades: []
+      };
+
+      const bladeCount = randomInt(2, 5);
+
+      for (let j = 0; j < bladeCount; j++) {
+        const hue = randomFloat(108, 154);
+        const saturation = randomFloat(45, 80);
+        const lightness = Math.max(12, 14 + depth * 12 + randomFloat(-2, 4));
+
+        cluster.blades.push({
+          offset: randomFloat(-5, 5),
+          height: clamp(randomFloat(36, 118) * (0.7 + depth * 0.55), 28, 122),
+          width: 1 + depth * 1.2 + randomFloat(0, 0.7),
+          lean: randomFloat(-7, 7),
+          amplitude: randomFloat(3.5, 7.5) + depth * 3,
+          phase: randomFloat(0, TAU),
+          speed: randomFloat(0.55, 1.1),
+          color: `hsla(${hue.toFixed(0)}, ${saturation.toFixed(0)}%, ${lightness.toFixed(0)}%, 0.96)`,
+          highlight: `hsla(${hue.toFixed(0)}, ${saturation.toFixed(0)}%, ${Math.min(50, lightness + 15).toFixed(0)}%, 0.55)`
+        });
+      }
+
+      clusters.push(cluster);
+    }
+
+    clusters.sort((a, b) => a.depth - b.depth);
+    return clusters;
+  }
+
+  function initScene() {
+    fish = makeFish();
+    bubbles = makeBubbles();
+    plants = makePlants();
+  }
+
+  function updateFish(dt, t) {
+    const f = fish;
+
+    const cruise = f.speed * (0.95 + Math.sin(t * 0.75 + f.phase) * 0.05);
+    const desiredVx = f.moveDir * cruise;
+    f.vx += (desiredVx - f.vx) * (1 - Math.exp(-3.4 * dt));
+    f.x += f.vx * dt;
+
+    if (f.x <= FISH_MIN_X) {
+      f.x = FISH_MIN_X;
+      f.moveDir = 1;
+    } else if (f.x >= FISH_MAX_X) {
+      f.x = FISH_MAX_X;
+      f.moveDir = -1;
+    }
+
+    const centerY = (FISH_MIN_Y + FISH_MAX_Y) * 0.5;
+    const halfSpan = (FISH_MAX_Y - FISH_MIN_Y) * 0.5;
+    const curveY = centerY
+      + Math.sin(t * f.curveRate + f.curvePhase) * halfSpan * 0.48
+      + Math.sin(t * f.curveRate * 0.43 + f.curvePhase2) * halfSpan * 0.22;
+
+    const desiredVy = clamp((curveY - f.y) * 1.15, -10, 10);
+    f.vy += (desiredVy - f.vy) * (1 - Math.exp(-2.8 * dt));
+    f.y += f.vy * dt;
+    f.y = clamp(f.y, FISH_MIN_Y, FISH_MAX_Y);
+
+    const targetPitch = clamp(
+      Math.atan2(f.vy, Math.max(6, Math.abs(f.vx))),
+      -0.8,
+      0.8
+    );
+    f.pitch += (targetPitch - f.pitch) * (1 - Math.exp(-8.5 * dt));
+
+    f.facing = Math.abs(f.vx) > 0.8 ? (f.vx > 0 ? 1 : -1) : f.moveDir;
+  }
+
+  function updateBubbles(dt) {
+    for (const bubble of bubbles) {
+      bubble.y -= bubble.speed * dt;
+
+      if (bubble.y < MARGIN + bubble.radius + 1) {
+        resetBubble(bubble, false);
+      }
+    }
+  }
+
+  function drawBlade(baseX, baseY, blade, t) {
+    const steps = 12;
+    const centers = [];
+    const left = [];
+    const right = [];
+
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const primary = Math.sin(t * blade.speed + blade.phase + u * 2.7)
+        * blade.amplitude
+        * Math.pow(u, 1.5);
+      const secondary = Math.sin(t * blade.speed * 0.53 + blade.phase * 1.4)
+        * blade.amplitude
+        * 0.3
+        * u;
+
+      const x = clamp(
+        baseX + blade.offset * (1 - u) + blade.lean * u + primary + secondary,
+        MARGIN + 1,
+        W - MARGIN - 1
+      );
+      const y = baseY - blade.height * u;
+      const thickness = blade.width * Math.pow(1 - u, 0.72) + 0.15;
+
+      centers.push([x, y]);
+      left.push([x - thickness, y]);
+      right.push([x + thickness, y]);
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(left[0][0], left[0][1]);
+
+    for (let i = 1; i < left.length; i++) {
+      ctx.lineTo(left[i][0], left[i][1]);
+    }
+
+    for (let i = right.length - 1; i >= 0; i--) {
+      ctx.lineTo(right[i][0], right[i][1]);
+    }
+
+    ctx.closePath();
+    ctx.fillStyle = blade.color;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(centers[0][0], centers[0][1]);
+
+    for (let i = 1; i < centers.length; i++) {
+      ctx.lineTo(centers[i][0], centers[i][1]);
+    }
+
+    ctx.strokeStyle = blade.highlight;
+    ctx.lineWidth = 0.55;
+    ctx.stroke();
+  }
+
+  function drawSeaweed(t) {
+    const baseY = H - MARGIN - 1;
+
+    for (const cluster of plants) {
+      for (const blade of cluster.blades) {
+        drawBlade(cluster.x, baseY, blade, t);
+      }
+    }
+  }
+
+  function drawBubbles(t) {
+    for (const bubble of bubbles) {
+      const x = bubble.x + Math.sin(t * bubble.wobbleSpeed + bubble.phase) * bubble.wobble;
+      const y = bubble.y;
+      const radius = bubble.radius;
+      const glow = bubble.cyan ? "94, 242, 255" : "255, 255, 255";
+
+      const gradient = ctx.createRadialGradient(
+        x - radius * 0.34,
+        y - radius * 0.34,
+        radius * 0.06,
+        x,
+        y,
+        radius
+      );
+
+      gradient.addColorStop(0, "rgba(255, 255, 255, 0.92)");
+      gradient.addColorStop(0.28, `rgba(${glow}, 0.14)`);
+      gradient.addColorStop(0.75, `rgba(${glow}, 0.035)`);
+      gradient.addColorStop(0.95, `rgba(${glow}, 0.58)`);
+      gradient.addColorStop(1, `rgba(${glow}, 0.05)`);
+
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, TAU);
+      ctx.fill();
+
+      ctx.strokeStyle = `rgba(${glow}, 0.6)`;
+      ctx.lineWidth = 0.55;
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.beginPath();
+      ctx.arc(
+        x - radius * 0.35,
+        y - radius * 0.35,
+        Math.max(0.45, radius * 0.16),
+        0,
+        TAU
+      );
+      ctx.fill();
+    }
+  }
+
+  function drawFish(f, t) {
+    const rx = f.size;
+    const ry = rx * 0.62;
+    const bob = Math.sin(t * 1.1 + f.bobPhase) * 0.75;
+    const tailWave = Math.sin(t * 4.8 + f.tailPhase);
+    const tailWag = tailWave * rx * 0.29;
+    const pectoralWave = Math.sin(t * 3.5 + f.phase);
+
+    ctx.save();
+    ctx.translate(f.x, f.y + bob);
+    ctx.rotate(f.pitch);
+    ctx.scale(f.facing, 1);
+
+    const tailBaseX = -rx * 0.78;
+    const tailTipX = -rx * 2.15;
+    const tailSpread = ry * 1.15;
+    const upperTailY = -tailSpread + tailWag;
+    const lowerTailY = tailSpread + tailWag;
+    const notchX = -rx * 1.62;
+    const notchY = tailWag * 0.32;
+
+    const tailPath = new Path2D();
+    tailPath.moveTo(tailBaseX, -ry * 0.36);
+    tailPath.bezierCurveTo(
+      -rx * 1.25, -ry * 0.62,
+      -rx * 1.75, -tailSpread * 0.65 + tailWag * 0.5,
+      tailTipX, upperTailY
+    );
+    tailPath.quadraticCurveTo(
+      -rx * 1.75, upperTailY * 0.5 + tailWag * 0.25,
+      notchX, notchY
+    );
+    tailPath.quadraticCurveTo(
+      -rx * 1.75, lowerTailY * 0.5 + tailWag * 0.25,
+      tailTipX, lowerTailY
+    );
+    tailPath.bezierCurveTo(
+      -rx * 1.75, tailSpread * 0.65 + tailWag * 0.5,
+      -rx * 1.25, ry * 0.62,
+      tailBaseX, ry * 0.36
+    );
+    tailPath.closePath();
+
+    const dorsalPath = new Path2D();
+    dorsalPath.moveTo(-rx * 0.5, -ry * 0.7);
+    dorsalPath.bezierCurveTo(
+      -rx * 0.35, -ry * 1.4,
+      -rx * 0.05 + tailWave * 0.3, -ry * 1.95,
+      rx * 0.55, -ry * 0.68
+    );
+    dorsalPath.quadraticCurveTo(rx * 0.08, -ry * 0.95, -rx * 0.5, -ry * 0.7);
+    dorsalPath.closePath();
+
+    const pelvicPath = new Path2D();
+    pelvicPath.moveTo(-rx * 0.06, ry * 0.58);
+    pelvicPath.quadraticCurveTo(-rx * 0.28, ry * 1.58, rx * 0.47, ry * 0.7);
+    pelvicPath.closePath();
+
+    const pectoralPath = new Path2D();
+    pectoralPath.moveTo(rx * 0.06, ry * 0.48);
+    pectoralPath.bezierCurveTo(
+      rx * 0.2, ry * 0.98 + pectoralWave * 0.25,
+      rx * 0.58, ry * 1.36 + pectoralWave * 0.35,
+      rx * 0.97, ry * 0.86 + pectoralWave * 0.2
+    );
+    pectoralPath.quadraticCurveTo(rx * 0.6, ry * 0.76, rx * 0.16, ry * 0.54);
+    pectoralPath.closePath();
+
+    const bodyPath = new Path2D();
+    bodyPath.moveTo(rx * 1.58, 0);
+    bodyPath.bezierCurveTo(
+      rx * 1.44, -ry * 0.72,
+      rx * 1.02, -ry * 1.12,
+      rx * 0.36, -ry * 1.06
+    );
+    bodyPath.bezierCurveTo(
+      -rx * 0.18, -ry * 1.02,
+      -rx * 0.58, -ry * 0.7,
+      -rx * 0.82, -ry * 0.22
+    );
+    bodyPath.quadraticCurveTo(-rx * 0.98, -ry * 0.06, -rx * 0.84, ry * 0.16);
+    bodyPath.bezierCurveTo(
+      -rx * 0.66, ry * 0.64,
+      -rx * 0.18, ry * 1.02,
+      rx * 0.38, ry * 1.0
+    );
+    bodyPath.bezierCurveTo(
+      rx * 1.06, ry * 0.96,
+      rx * 1.44, ry * 0.58,
+      rx * 1.58, 0
+    );
+    bodyPath.closePath();
+
+    const eyeX = rx * 1.16;
+    const eyeY = -ry * 0.34;
+    const eyeRadius = Math.max(1.1, rx * 0.11);
+
+    if (wireframeFish) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.shadowColor = FISH_THEME.neonGlow;
+      ctx.shadowBlur = 9;
+      ctx.strokeStyle = FISH_THEME.neon;
+      ctx.lineWidth = 1;
+
+      ctx.stroke(tailPath);
+      ctx.stroke(dorsalPath);
+      ctx.stroke(pelvicPath);
+      ctx.stroke(pectoralPath);
+      ctx.stroke(bodyPath);
+
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = "transparent";
+      ctx.strokeStyle = FISH_THEME.neonInner;
+      ctx.lineWidth = 0.55;
+
+      ctx.beginPath();
+      ctx.moveTo(tailBaseX, 0);
+      ctx.lineTo(tailTipX, upperTailY);
+      ctx.moveTo(tailBaseX, 0);
+      ctx.lineTo(tailTipX, lowerTailY);
+      ctx.moveTo(tailBaseX, 0);
+      ctx.lineTo(notchX, notchY);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(rx * 0.18, ry * 0.54);
+      ctx.lineTo(rx * 0.84, ry * 0.9 + pectoralWave * 0.25);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-rx * 0.63, 0);
+      ctx.lineTo(rx * 1.44, 0);
+      ctx.stroke();
+
+      const ribs = [-rx * 0.33, -rx * 0.02, rx * 0.28, rx * 0.58];
+
+      ctx.beginPath();
+      for (const x of ribs) {
+        ctx.moveTo(x, -ry * 0.52);
+        ctx.quadraticCurveTo(x + rx * 0.1, 0, x, ry * 0.52);
+      }
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-rx * 0.16, -ry * 0.85);
+      ctx.lineTo(-rx * 0.12, -ry * 1.5);
+      ctx.stroke();
+
+      ctx.strokeStyle = FISH_THEME.neon;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.arc(eyeX, eyeY, eyeRadius + 0.35, 0, TAU);
+      ctx.stroke();
+
+      ctx.fillStyle = FISH_THEME.neon;
+      ctx.beginPath();
+      ctx.arc(eyeX, eyeY, Math.max(0.55, eyeRadius * 0.34), 0, TAU);
+      ctx.fill();
+
+      ctx.restore();
+    } else {
+      ctx.fillStyle = FISH_THEME.color;
+      ctx.shadowColor = FISH_THEME.glow;
+      ctx.shadowBlur = 6;
+
+      ctx.fill(tailPath);
+      ctx.fill(dorsalPath);
+      ctx.fill(pelvicPath);
+      ctx.fill(pectoralPath);
+      ctx.fill(bodyPath);
+
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = "transparent";
+
+      ctx.fillStyle = COLORS.black;
+      ctx.beginPath();
+      ctx.arc(eyeX, eyeY, eyeRadius, 0, TAU);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function render(t) {
+    ctx.fillStyle = COLORS.black;
+    ctx.fillRect(0, 0, W, H);
+
+    drawSeaweed(t);
+    drawBubbles(t);
+    drawFish(fish, t);
+
+    display.fillStyle = COLORS.black;
+    display.fillRect(0, 0, view.width, view.height);
+    display.drawImage(buffer, 0, 0);
+  }
+
+  function tick(now) {
+    requestAnimationFrame(tick);
+
+    const dt = Math.min((now - lastTick) / 1000, 0.04);
+    lastTick = now;
+
+    if (paused) {
+      return;
+    }
+
+    simTime += dt;
+
+    updateFish(dt, simTime);
+    updateBubbles(dt);
+    render(simTime);
+  }
+
+  const pauseButton = document.getElementById("pause");
+  const wireframeButton = document.getElementById("wireframe");
+  const resetButton = document.getElementById("reset");
+  const brightnessInput = document.getElementById("brightness");
+  const brightnessValue = document.getElementById("brightnessValue");
+
+  pauseButton.addEventListener("click", () => {
+    paused = !paused;
+    pauseButton.textContent = paused ? "Resume" : "Pause";
+    pauseButton.setAttribute("aria-pressed", String(paused));
+    lastTick = performance.now();
+  });
+
+  wireframeButton.addEventListener("click", () => {
+    wireframeFish = !wireframeFish;
+    wireframeButton.textContent = wireframeFish ? "Orange fish" : "Neon wireframe";
+    wireframeButton.setAttribute("aria-pressed", String(wireframeFish));
+    render(simTime);
+  });
+
+  resetButton.addEventListener("click", () => {
+    simTime = 0;
+    initScene();
+    render(simTime);
+    lastTick = performance.now();
+  });
+
+  brightnessInput.addEventListener("input", () => {
+    const value = Number(brightnessInput.value);
+    document.documentElement.style.setProperty("--brightness", String(value / 100));
+    brightnessValue.textContent = `${value}%`;
+  });
+
+  initScene();
+  render(0);
+  requestAnimationFrame(tick);
+</script>
+</body>
+</html>
